@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GT Mapper">
+<meta name="theme-color" content="#000000">
+<title>Generational Trade Mapper</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div id="stage"><div id="mix"></div></div>
+<canvas id="ref"></canvas>
+<canvas id="fxcv"></canvas>
+<svg id="overlay"></svg>
+<svg id="fxover"></svg>
+<div id="handles"></div>
+
+<div id="ui">
+  <header id="top" class="panel">
+    <div class="brand">
+      <div class="logo" data-ic="perform"></div>
+      <div><b>Generational Trade</b><small>Projection Mapper</small></div>
+    </div>
+    <button class="btn icon mob" data-act="dleft" title="Presets, surfaces &amp; cues"><span data-ic="layers"></span></button>
+    <button class="btn icon mob" data-act="dright" title="Edit the selected surface"><span data-ic="sliders"></span></button>
+    <div class="sep"></div>
+    <button class="btn" data-act="test" title="Test pattern"><span data-ic="grid"></span><span class="hide-sm">Test</span> <kbd>T</kbd></button>
+    <button class="btn dark-on" data-act="blackout" title="Fade to black"><span data-ic="moon"></span><span class="hide-sm">Blackout</span> <kbd>B</kbd></button>
+    <button class="btn" data-act="ghost" title="Pepper's Ghost helper for the selected surface"><span data-ic="ghost"></span><span class="hide-sm">Ghost</span> <kbd>G</kbd></button>
+    <button class="btn" data-act="fx" title="FX shapes: draw or snap shapes, add effects, program a timeline"><span data-ic="sparkle"></span><span class="hide-sm">FX</span> <kbd>X</kbd></button>
+    <button class="btn" data-act="remote" title="Two-device remote: use a second phone as controller and camera"><span data-ic="camera"></span><span class="hide-sm">Remote</span></button>
+    <button class="btn" data-act="choir" title="Choir: play 4 ghosts from a MIDI keyboard"><span data-ic="mic"></span><span class="hide-sm">Choir</span> <kbd>C</kbd></button>
+    <div class="master" title="Master brightness"><span>Master</span><input type="range" id="master" min="0" max="1" step="0.01" value="1"></div>
+    <div class="grow"></div>
+    <button class="btn mob" data-act="nextcue" title="Next cue"><span data-ic="cue"></span>Next</button>
+    <button class="btn" data-act="playall" title="Restart all videos"><span data-ic="play"></span><span class="hide-sm">Play all</span> <kbd>P</kbd></button>
+    <button class="btn icon" data-act="export" title="Save project file"><span data-ic="download"></span></button>
+    <button class="btn icon" data-act="import" title="Open project file"><span data-ic="upload"></span></button>
+    <button class="btn icon" data-act="help" title="Shortcuts"><span data-ic="help"></span></button>
+    <button class="btn icon" data-act="fullscreen" title="Fullscreen (F)"><span data-ic="full"></span></button>
+    <button class="btn icon" data-act="dockmin" title="Shrink or restore the bottom dock">▾</button>
+    <button class="btn primary" data-act="perform" title="Hide all controls (H)"><span data-ic="perform"></span>Perform</button>
+  </header>
+
+  <aside id="left" class="panel">
+    <div class="sec" style="max-height:34%;display:flex;flex-direction:column;flex:none">
+      <div class="sec-h"><h3>Presets</h3><button class="btn sm solid" data-act="psave" title="Save the whole setup (surfaces, cues) as a new preset"><span data-ic="save"></span>Save as</button></div>
+      <div class="presets scroll" id="presets"></div>
+    </div>
+    <div class="sec" style="flex:1;display:flex;flex-direction:column;min-height:0">
+      <div class="sec-h"><h3>Surfaces</h3><button class="btn sm solid" data-act="add"><span data-ic="plus"></span>Add</button></div>
+      <div class="layers scroll" id="layers"></div>
+    </div>
+    <div class="sec" style="max-height:42%;display:flex;flex-direction:column">
+      <div class="sec-h"><h3>Cues</h3><button class="btn sm solid" data-act="cue" title="Store the current look of every surface"><span data-ic="cue"></span>Store</button></div>
+      <div class="cues scroll" id="cues"></div>
+    </div>
+  </aside>
+
+  <aside id="right" class="panel"><div id="inspector"></div></aside>
+
+  <div id="choir" class="panel">
+    <div class="ch-h"><h3>Choir · play the 4 ghosts</h3>
+      <div style="display:flex;gap:6px"><button class="btn sm solid" data-ch="build" title="Make 4 ghost frames (bass, tenor, alto, soprano), one per voice">Build 4 ghosts</button>
+      <button class="btn sm solid" data-ch="loadall" title="Pick one video and put it in every ghost frame">Load video into all 4</button>
+      <button class="btn sm" data-ch="close">Close</button></div></div>
+    <div class="meters" id="chMeters"></div>
+    <div class="ch-grid">
+      <div>
+        <div class="ch-row"><span>MIDI in</span><select id="chIn"><option value="all">All keyboards</option></select></div>
+        <div class="ch-row"><span>MIDI out</span><select id="chOut"><option value="">None (no forwarding)</option></select></div>
+        <label class="chk"><input type="checkbox" id="chPerCh"> Send each voice on its own channel (1 bass, 2 tenor, 3 alto, 4 soprano)</label>
+        <div class="note" id="chMidiStatus">MIDI not started.</div>
+      </div>
+      <div>
+        <label class="chk"><input type="checkbox" id="chSynth"> Built-in choir sound</label>
+        <div class="ch-row"><span>Volume</span><input type="range" id="chVol" min="0" max="1" step="0.01" value="0.5"></div>
+        <div class="ch-row"><span>Silent ghosts</span><input type="range" id="chDim" min="0" max="1" step="0.01" value="0.35" title="How bright a ghost stays while its voice is silent (0 = invisible)"></div>
+        <label class="chk"><input type="checkbox" id="chKb"> Computer keyboard plays notes (Esc leaves Perform)</label>
+      </div>
+    </div>
+    <div class="splits">
+      <label>Bass / Tenor split (MIDI note)<input class="field" type="number" id="chS0" min="1" max="125"><em id="chN0" style="font-style:normal;color:var(--dim)"></em></label>
+      <label>Tenor / Alto split<input class="field" type="number" id="chS1" min="2" max="126"><em id="chN1" style="font-style:normal;color:var(--dim)"></em></label>
+      <label>Alto / Soprano split<input class="field" type="number" id="chS2" min="3" max="127"><em id="chN2" style="font-style:normal;color:var(--dim)"></em></label>
+    </div>
+    <div class="note">Keys: bottom row <kbd>Z</kbd>–<kbd>/</kbd> = bass · <kbd>A</kbd>–<kbd>;</kbd> = tenor · <kbd>Q</kbd>–<kbd>P</kbd> = alto · <kbd>1</kbd>–<kbd>0</kbd> = soprano.
+    Each ghost frame is mapped and edited like any other surface: select it and use the Choir voice setting in its inspector. For Reaper / Roland Zenology, pick the IAC Driver bus as MIDI out, turn the built-in sound off, and use per-voice channels to drive four instruments.</div>
+  </div>
+
+  <div id="fx" class="panel">
+    <div class="fxc">
+      <div class="sec-h"><h3>Shapes</h3><button class="btn sm" data-fx="close">Close</button></div>
+      <div class="fxtools">
+        <button class="btn sm solid" data-fxtool="poly" title="Click points to draw a shape. Click the first point or press Enter to close.">Draw</button>
+        <button class="btn sm solid" data-fxtool="free" title="Hold and drag to draw freehand">Freehand</button>
+        <button class="btn sm solid" data-fx="curve" title="Smooth the selected shape into a curve">Curved</button>
+      </div>
+      <div class="fxtools">
+        <button class="btn sm solid" data-fxprim="rect">Rect</button><button class="btn sm solid" data-fxprim="ellipse">Oval</button><button class="btn sm solid" data-fxprim="tri">Tri</button><button class="btn sm solid" data-fxprim="hex">Hex</button><button class="btn sm solid" data-fxprim="star">Star</button>
+      </div>
+      <div id="fxShapes" class="layers"></div>
+      <p class="hint">Drag a point to reshape. Drag a faint dot between points to add one. Double-click a point to remove it.</p>
+    </div>
+    <div class="fxc">
+      <div class="sec-h"><h3>Reference &amp; snap</h3></div>
+      <div class="grid2" style="margin-top:0"><button class="btn sm solid" data-fxref="pic">Picture…</button><button class="btn sm solid" data-fxref="cam">Camera</button></div>
+      <select id="fxCamSel" style="width:100%;margin-top:6px"><option value="">Default camera</option></select>
+      <div class="grid2" style="margin-top:6px"><button class="btn sm solid" data-fxref="shot">Snapshot</button><button class="btn sm solid" data-fxref="clear">Clear</button></div>
+      <label class="row"><span>Opacity</span><input type="range" id="fxRefOp" min="0.1" max="1" step="0.05" value="0.6"><output></output></label>
+      <label class="row wide"><span>Fit</span><select id="fxRefFit"><option value="contain">Keep proportions</option><option value="stretch">Stretch to screen</option></select></label>
+      <div class="grid2"><button class="btn sm solid" data-fxtool="wand" title="Click an object in the picture and a shape snaps to its outline">Click to snap</button><button class="btn sm solid" data-fx="autofind" title="Find all the bright or dark blobs in the picture">Auto-find</button></div>
+      <label class="row"><span>Tolerance</span><input type="range" id="fxTol" min="4" max="120" step="1" value="28"><output id="fxTolO">28</output></label>
+      <label class="row wide"><span>Find</span><select id="fxPol"><option value="bright">Bright objects</option><option value="dark">Dark objects</option></select></label>
+      <button class="btn sm solid" data-fx="refine" style="margin-top:8px;width:100%;justify-content:center" title="Move the selected shape's points to the nearest strong edges in the picture">Snap selected to edges</button>
+    </div>
+    <div class="fxc" style="width:280px">
+      <div class="sec-h"><h3>FX library</h3></div>
+      <div class="seg" id="fxMode" style="margin-bottom:6px"><button data-fxmode="timeline" class="on" title="Clicking an effect adds a clip to the timeline">Timeline</button><button data-fxmode="live" title="Clicking an effect switches it on or off live">Live pads</button></div>
+      <div id="fxLib" class="fxlib"></div>
+      <div id="fxClip" style="margin-top:8px"></div>
+      <div class="sec-h" style="margin-top:10px"><h3>Audio input</h3><button class="btn sm solid" id="audBtn" data-audtoggle="1">Audio off</button></div>
+      <select id="audSel" style="width:100%"><option value="">Default input</option></select>
+      <label class="row"><span>Gain</span><input type="range" id="audGain" min="0.2" max="3" step="0.05" value="1"><output></output></label>
+      <div style="height:6px;border-radius:3px;background:var(--raise3);margin-top:8px;overflow:hidden"><div id="audMeter" style="height:100%;width:0;background:var(--accent)"></div></div>
+      <p class="hint">Use a microphone or audio interface so effects can react to the band. Raise an effect's React slider above 0.</p>
+    </div>
+    <div class="fxc tlc">
+      <div class="tlbar">
+        <button class="btn sm solid" data-fx="play" style="min-width:74px;justify-content:center">▶ Play</button>
+        <button class="btn sm solid" data-fx="stop">■ Stop</button>
+        <button class="btn sm" data-fx="loop">Loop</button>
+        <span id="fxTime">0:00.0 / 30s</span>
+        <label style="display:flex;align-items:center;gap:4px;color:var(--muted);font-size:12px">Length <input class="field" type="number" id="fxLen" min="2" max="600" value="30"> s</label>
+        <label style="display:flex;align-items:center;gap:4px;color:var(--muted);font-size:12px">Zoom <input type="range" id="fxZoom" min="8" max="160" step="1" value="40"></label>
+      </div>
+      <div id="fxTl"></div>
+    </div>
+  </div>
+
+  <div id="remote" class="panel">
+    <div class="fxc" style="width:340px">
+      <div class="sec-h"><h3>Two-device remote</h3><button class="btn sm" data-rem="close">Close</button></div>
+      <p class="hint" style="margin-top:0">One device shows the picture on the projector (the display). The other is a touch controller that fires live effects, blacks out and snaps shapes from its camera. No account or server, but both devices must be online.</p>
+      <div class="grid2"><button class="btn sm solid" data-rem="host">This is the display</button><button class="btn sm solid" data-rem="guest">This is the controller</button></div>
+      <p class="hint" id="remStatus">Not connected.</p>
+    </div>
+    <div class="fxc" style="width:380px"><div class="sec-h"><h3>Your code</h3><button class="btn sm solid" data-rem="copy">Copy</button></div>
+      <textarea id="remCode" readonly style="width:100%;height:96px;background:var(--raise);border:1px solid var(--line2);border-radius:8px;color:var(--text);font:11px var(--mono);padding:6px"></textarea></div>
+    <div class="fxc" style="width:380px"><div class="sec-h"><h3>Other device's code</h3><button class="btn sm solid" data-rem="connect">Connect</button></div>
+      <textarea id="remIn" placeholder="Paste the code here" style="width:100%;height:96px;background:var(--raise);border:1px solid var(--line2);border-radius:8px;color:var(--text);font:11px var(--mono);padding:6px"></textarea></div>
+  </div>
+
+  <div id="status" class="panel">
+    <span><b id="fps">60</b> fps</span>
+    <span id="statusHint">Drag corners to map · <kbd>Tab</kbd> cycle corner · arrows nudge</span>
+  </div>
+</div>
+
+<div id="modal"><div class="panel">
+  <h2>Keyboard shortcuts</h2>
+  <p>Shortcuts work whenever focus isn't in a text field.</p>
+  <div class="keys">
+    <div><span>Show / hide controls</span><kbd>H</kbd></div>
+    <div><span>Fade to black</span><kbd>B</kbd></div>
+    <div><span>Fullscreen</span><kbd>F</kbd></div>
+    <div><span>Test pattern</span><kbd>T</kbd></div>
+    <div><span>Restart all videos</span><kbd>P</kbd></div>
+    <div><span>Next cue</span><kbd>Space</kbd></div>
+    <div><span>Recall preset</span><kbd>⇧1 – 9</kbd></div>
+    <div><span>Pepper's Ghost helper</span><kbd>G</kbd></div>
+    <div><span>Choir panel (MIDI ghosts)</span><kbd>C</kbd></div>
+    <div><span>FX shapes panel</span><kbd>X</kbd></div>
+    <div><span>FX: play / pause timeline</span><kbd>Space</kbd></div>
+    <div><span>FX: finish a drawn shape</span><kbd>Enter</kbd></div>
+    <div><span>Select surface</span><kbd>1 – 9</kbd></div>
+    <div><span>Cycle corner / whole</span><kbd>Tab</kbd></div>
+    <div><span>Nudge 1px / 10px</span><kbd>← ↑ → ↓</kbd> <kbd>⇧</kbd></div>
+    <div><span>Precision drag</span><kbd>⇧ drag</kbd></div>
+    <div><span>Disable snapping</span><kbd>⌥ drag</kbd></div>
+    <div><span>Duplicate surface</span><kbd>D</kbd></div>
+    <div><span>Delete surface</span><kbd>⌫</kbd></div>
+    <div><span>Undo / Redo</span><kbd>⌘Z</kbd> <kbd>⇧⌘Z</kbd></div>
+    <div><span>Load media</span><span>drop a file anywhere</span></div>
+    <div><span>Close dialog</span><kbd>Esc</kbd></div>
+  </div>
+  <h2 style="margin-top:22px">iPhone + HDMI adapter</h2>
+  <div class="keys">
+    <div><span>Show controls (in Perform)</span><span>triple-tap</span></div>
+    <div><span>Next cue (in Perform)</span><span>two-finger tap</span></div>
+    <div><span>Panels</span><span>top-left buttons</span></div>
+    <div><span>Precise moves</span><span>Geometry → nudge pad</span></div>
+  </div>
+  <p style="margin-top:12px">The adapter mirrors the whole phone screen, so the projector shows these controls too. Set up, then tap <b>Perform</b>. Turn on Rotation Lock in landscape, and set Settings → Display &amp; Brightness → Auto-Lock to <b>Never</b> for the show. For true fullscreen, open the page in Safari, tap Share → <b>Add to Home Screen</b> and launch it from that icon.</p>
+</div></div>
+<div id="ctl">
+  <div class="ctl-top"><b id="ctlStat">Connecting…</b><button class="btn sm solid" data-ctl="exit">Exit</button></div>
+  <div class="ctl-row">
+    <button class="btn solid" id="ctlPlay" data-ctl="play">▶ Play</button><button class="btn solid" data-ctl="stop">■ Stop</button>
+    <button class="btn solid" id="ctlLoop" data-ctl="loop">Loop</button><button class="btn solid dark-on" id="ctlDark" data-ctl="blackout">Blackout</button><button class="btn solid" data-ctl="nextcue">Next cue</button>
+  </div>
+  <div class="hint" id="ctlTime" style="margin:0">0.0 / 30s</div>
+  <h3 class="ctl-h">Live effects</h3><div id="ctlLive"><p class="hint">Waiting for the display…</p></div>
+  <h3 class="ctl-h">Camera</h3>
+  <div class="ctl-row"><button class="btn solid" data-ctl="photo">Take photo</button><button class="btn solid" data-ctl="auto">Auto-find</button>
+    <select id="ctlPol" style="flex:1 1 120px"><option value="bright">Bright objects</option><option value="dark">Dark objects</option></select></div>
+  <label class="row" style="grid-template-columns:90px 1fr 34px"><span>Tolerance</span><input type="range" id="ctlTol" min="4" max="120" step="1" value="28"><output id="ctlTolO">28</output></label>
+  <input type="file" id="ctlFile" accept="image/*" capture="environment" style="display:none">
+  <canvas id="ctlPhoto" width="4" height="3"></canvas>
+  <p class="hint">Photograph the wall or object, then tap things in the photo. A shape snaps to each one and appears on the projector. Aim the camera so the photo covers the projected area.</p>
+</div>
+<div id="toasts"></div>
+<div id="drop">Drop to load into the selected surface</div>
+
+<script src="js/01-core.js"></script>
+<script src="js/02-surfaces.js"></script>
+<script src="js/03-layers-cues-presets.js"></script>
+<script src="js/04-ghost-inspector.js"></script>
+<script src="js/05-media-scenes.js"></script>
+<script src="js/06-render-loop.js"></script>
+<script src="js/07-ui-actions.js"></script>
+<script src="js/08-choir-midi.js"></script>
+<script src="js/09-fx-shapes.js"></script>
+<script src="js/10-remote.js"></script>
+<script src="js/11-main.js"></script>
+</body>
+</html>
